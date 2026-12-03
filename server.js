@@ -154,6 +154,117 @@ async function showMyReviews(request, response) {
   }
 }
 
+async function createReview(request, response) {
+  if (!request.session.user) {
+    response.status(401).json({ message: "Please log in to add a review." });
+    return;
+  }
+
+  const body = request.body || {};
+  let rating;
+
+  if (typeof body.rating === "number") {
+    rating = body.rating;
+  } else if (typeof body.rating === "string" && /^[1-5]$/.test(body.rating.trim())) {
+    rating = Number(body.rating.trim());
+  }
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    response.status(400).json({ message: "Rating must be a whole number from 1 to 5." });
+    return;
+  }
+
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+
+  if (text.length < 1 || text.length > 500) {
+    response.status(400).json({ message: "Review text must be between 1 and 500 characters." });
+    return;
+  }
+
+  let roomId;
+
+  if (typeof body.roomId === "number") {
+    roomId = body.roomId;
+  } else if (typeof body.roomId === "string" && /^\d+$/.test(body.roomId.trim())) {
+    roomId = Number(body.roomId.trim());
+  }
+
+  if (!Number.isInteger(roomId)) {
+    response.status(400).json({ message: "Please choose a valid room." });
+    return;
+  }
+
+  try {
+    const roomsContents = await fs.promises.readFile(roomsFile, "utf8");
+    const rooms = JSON.parse(roomsContents);
+
+    if (!Array.isArray(rooms)) {
+      console.error("Could not create review: room data must be a JSON array.");
+      response.status(500).json({ message: "Room listings are unavailable right now." });
+      return;
+    }
+
+    let roomExists = false;
+
+    for (let i = 0; i < rooms.length; i++) {
+      if (rooms[i].id === roomId) {
+        roomExists = true;
+      }
+    }
+
+    if (!roomExists) {
+      response.status(400).json({ message: "Please choose a valid room." });
+      return;
+    }
+
+    const reviewsContents = await fs.promises.readFile(reviewsFile, "utf8");
+    const reviews = JSON.parse(reviewsContents);
+
+    if (!Array.isArray(reviews)) {
+      console.error("Could not create review: review data must be a JSON array.");
+      response.status(500).json({ message: "Reviews are unavailable right now." });
+      return;
+    }
+
+    let nextId = 1;
+
+    for (let i = 0; i < reviews.length; i++) {
+      if (!reviews[i] || typeof reviews[i] !== "object" || Array.isArray(reviews[i])) {
+        console.error("Could not create review: review data contains an invalid entry.");
+        response.status(500).json({ message: "Reviews are unavailable right now." });
+        return;
+      }
+
+      if (reviews[i].username === request.session.user.username && reviews[i].roomId === roomId) {
+        response.status(409).json({
+          message: "You already reviewed this room — edit your review instead."
+        });
+        return;
+      }
+
+      if (Number.isInteger(reviews[i].id) && reviews[i].id >= nextId) {
+        nextId = reviews[i].id + 1;
+      }
+    }
+
+    const newReview = {
+      id: nextId,
+      roomId: roomId,
+      username: request.session.user.username,
+      rating: rating,
+      text: text,
+      createdAt: new Date().toISOString()
+    };
+
+    reviews.push(newReview);
+    await fs.promises.writeFile(reviewsFile, JSON.stringify(reviews, null, 2) + "\n", "utf8");
+    response.status(201).json({ message: "Your review was added.", review: newReview });
+  } catch (error) {
+    console.error("Could not create review:", error.message);
+    response.status(500).json({ message: "We could not save your review. Please try again." });
+  }
+}
+
 function isValidPassword(password) {
   return typeof password === "string" && password.length >= 8 && password.length <= 128;
 }
@@ -311,6 +422,7 @@ app.get("/register", showRegisterPage);
 app.get("/api/rooms", showRooms);
 app.get("/api/reviews", showReviews);
 app.get("/api/my-reviews", showMyReviews);
+app.post("/api/reviews", createReview);
 app.post("/api/auth/register", registerUser);
 app.post("/api/auth/login", logInUser);
 app.get("/api/auth/me", showCurrentUser);
