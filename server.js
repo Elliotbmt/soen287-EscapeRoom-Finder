@@ -265,6 +265,145 @@ async function createReview(request, response) {
   }
 }
 
+async function updateReview(request, response) {
+  if (!request.session.user) {
+    response.status(401).json({ message: "Please log in to update a review." });
+    return;
+  }
+
+  const reviewId = Number(request.params.id);
+
+  if (!Number.isInteger(reviewId) || reviewId < 1) {
+    response.status(400).json({ message: "Please provide a valid review ID." });
+    return;
+  }
+
+  try {
+    const reviewsContents = await fs.promises.readFile(reviewsFile, "utf8");
+    const reviews = JSON.parse(reviewsContents);
+
+    if (!Array.isArray(reviews)) {
+      console.error("Could not update review: review data must be a JSON array.");
+      response.status(500).json({ message: "Reviews are unavailable right now." });
+      return;
+    }
+
+    let reviewIndex = -1;
+
+    for (let i = 0; i < reviews.length; i++) {
+      if (!reviews[i] || typeof reviews[i] !== "object" || Array.isArray(reviews[i])) {
+        console.error("Could not update review: review data contains an invalid entry.");
+        response.status(500).json({ message: "Reviews are unavailable right now." });
+        return;
+      }
+
+      if (reviews[i].id === reviewId) {
+        reviewIndex = i;
+      }
+    }
+
+    if (reviewIndex === -1) {
+      response.status(404).json({ message: "Review not found." });
+      return;
+    }
+
+    const review = reviews[reviewIndex];
+
+    if (review.username !== request.session.user.username) {
+      response.status(403).json({ message: "You can only edit your own reviews." });
+      return;
+    }
+
+    const body = request.body || {};
+    let rating;
+
+    if (typeof body.rating === "number") {
+      rating = body.rating;
+    } else if (typeof body.rating === "string" && /^[1-5]$/.test(body.rating.trim())) {
+      rating = Number(body.rating.trim());
+    }
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      response.status(400).json({ message: "Rating must be a whole number from 1 to 5." });
+      return;
+    }
+
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+
+    if (text.length < 1 || text.length > 500) {
+      response.status(400).json({ message: "Review text must be between 1 and 500 characters." });
+      return;
+    }
+
+    review.rating = rating;
+    review.text = text;
+
+    await fs.promises.writeFile(reviewsFile, JSON.stringify(reviews, null, 2) + "\n", "utf8");
+    response.json({ message: "Your review was updated.", review: review });
+  } catch (error) {
+    console.error("Could not update review:", error.message);
+    response.status(500).json({ message: "We could not update your review. Please try again." });
+  }
+}
+
+async function deleteReview(request, response) {
+  if (!request.session.user) {
+    response.status(401).json({ message: "Please log in to delete a review." });
+    return;
+  }
+
+  const reviewId = Number(request.params.id);
+
+  if (!Number.isInteger(reviewId) || reviewId < 1) {
+    response.status(400).json({ message: "Please provide a valid review ID." });
+    return;
+  }
+
+  try {
+    const reviewsContents = await fs.promises.readFile(reviewsFile, "utf8");
+    const reviews = JSON.parse(reviewsContents);
+
+    if (!Array.isArray(reviews)) {
+      console.error("Could not delete review: review data must be a JSON array.");
+      response.status(500).json({ message: "Reviews are unavailable right now." });
+      return;
+    }
+
+    let reviewIndex = -1;
+
+    for (let i = 0; i < reviews.length; i++) {
+      if (!reviews[i] || typeof reviews[i] !== "object" || Array.isArray(reviews[i])) {
+        console.error("Could not delete review: review data contains an invalid entry.");
+        response.status(500).json({ message: "Reviews are unavailable right now." });
+        return;
+      }
+
+      if (reviews[i].id === reviewId) {
+        reviewIndex = i;
+      }
+    }
+
+    if (reviewIndex === -1) {
+      response.status(404).json({ message: "Review not found." });
+      return;
+    }
+
+    const review = reviews[reviewIndex];
+
+    if (review.username !== request.session.user.username) {
+      response.status(403).json({ message: "You can only delete your own reviews." });
+      return;
+    }
+
+    reviews.splice(reviewIndex, 1);
+    await fs.promises.writeFile(reviewsFile, JSON.stringify(reviews, null, 2) + "\n", "utf8");
+    response.json({ message: "Your review was deleted." });
+  } catch (error) {
+    console.error("Could not delete review:", error.message);
+    response.status(500).json({ message: "We could not delete your review. Please try again." });
+  }
+}
+
 function isValidPassword(password) {
   return typeof password === "string" && password.length >= 8 && password.length <= 128;
 }
@@ -423,6 +562,8 @@ app.get("/api/rooms", showRooms);
 app.get("/api/reviews", showReviews);
 app.get("/api/my-reviews", showMyReviews);
 app.post("/api/reviews", createReview);
+app.post("/api/reviews/:id/update", updateReview);
+app.post("/api/reviews/:id/delete", deleteReview);
 app.post("/api/auth/register", registerUser);
 app.post("/api/auth/login", logInUser);
 app.get("/api/auth/me", showCurrentUser);
