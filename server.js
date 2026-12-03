@@ -9,6 +9,7 @@ const app = express();
 const publicFolder = path.join(__dirname, "public");
 const usersFile = path.join(__dirname, "data", "users.json");
 const roomsFile = path.join(__dirname, "data", "rooms.json");
+const reviewsFile = path.join(__dirname, "data", "reviews.json");
 
 // Read KEY=value lines from .env without installing another package.
 function loadEnvironmentFile() {
@@ -101,6 +102,55 @@ async function showRooms(request, response) {
   } catch (error) {
     console.error("Could not read room data:", error.message);
     response.status(500).json({ message: "Room listings are unavailable right now." });
+  }
+}
+
+async function showReviews(request, response) {
+  try {
+    const fileContents = await fs.promises.readFile(reviewsFile, "utf8");
+    const reviews = JSON.parse(fileContents);
+
+    if (!Array.isArray(reviews)) {
+      console.error("Could not read review data: file must contain a JSON array.");
+      response.status(500).json({ message: "Reviews are unavailable right now." });
+      return;
+    }
+
+    response.json(reviews);
+  } catch (error) {
+    console.error("Could not read review data:", error.message);
+    response.status(500).json({ message: "Reviews are unavailable right now." });
+  }
+}
+
+async function showMyReviews(request, response) {
+  if (!request.session.user) {
+    response.status(401).json({ message: "Please log in to view your reviews." });
+    return;
+  }
+
+  try {
+    const fileContents = await fs.promises.readFile(reviewsFile, "utf8");
+    const reviews = JSON.parse(fileContents);
+
+    if (!Array.isArray(reviews)) {
+      console.error("Could not read review data: file must contain a JSON array.");
+      response.status(500).json({ message: "Your reviews are unavailable right now." });
+      return;
+    }
+
+    const myReviews = [];
+
+    for (let i = 0; i < reviews.length; i++) {
+      if (reviews[i].username === request.session.user.username) {
+        myReviews.push(reviews[i]);
+      }
+    }
+
+    response.json(myReviews);
+  } catch (error) {
+    console.error("Could not read review data:", error.message);
+    response.status(500).json({ message: "Your reviews are unavailable right now." });
   }
 }
 
@@ -259,6 +309,8 @@ app.get("/", showHomePage);
 app.get("/login", showLoginPage);
 app.get("/register", showRegisterPage);
 app.get("/api/rooms", showRooms);
+app.get("/api/reviews", showReviews);
+app.get("/api/my-reviews", showMyReviews);
 app.post("/api/auth/register", registerUser);
 app.post("/api/auth/login", logInUser);
 app.get("/api/auth/me", showCurrentUser);
