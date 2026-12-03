@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "username": "demo",
+    "usernameKey": "demo",
+    "salt": "4f397ec047918d18c0e57c890008c49a",
+    "passwordHash": "ce79f38483a64a5545d57e30d129d1d362e302b6c7be0324d3746f504cc68332686342b48b41b95b05424aaa060e1f662965b98b3ebc70dc73e1d024e2942615"
+  }
+]
