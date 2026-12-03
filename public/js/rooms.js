@@ -5,6 +5,49 @@ const resultCount = document.querySelector("#results-count");
 const emptyState = document.querySelector("#empty-state");
 const clearButton = document.querySelector("#clear-filters");
 let allRooms = [];
+let allReviews = [];
+let reviewsAvailable = true;
+
+function getReviewsForRoom(roomId) {
+  const roomReviews = [];
+
+  for (let i = 0; i < allReviews.length; i++) {
+    const review = allReviews[i];
+
+    if (
+      review &&
+      typeof review === "object" &&
+      !Array.isArray(review) &&
+      review.roomId === roomId &&
+      Number.isInteger(review.rating) &&
+      review.rating >= 1 &&
+      review.rating <= 5
+    ) {
+      roomReviews.push(review);
+    }
+  }
+
+  return roomReviews;
+}
+
+function toggleRoomReviews(event) {
+  const roomId = event.currentTarget.dataset.roomId;
+  const reviewList = document.getElementById("room-reviews-" + roomId);
+
+  if (!reviewList) {
+    return;
+  }
+
+  if (reviewList.hidden) {
+    reviewList.hidden = false;
+    event.currentTarget.textContent = "Hide reviews";
+    event.currentTarget.setAttribute("aria-expanded", "true");
+  } else {
+    reviewList.hidden = true;
+    event.currentTarget.textContent = "Show reviews";
+    event.currentTarget.setAttribute("aria-expanded", "false");
+  }
+}
 
 function createRoomCard(room) {
   const card = document.createElement("article");
@@ -52,6 +95,69 @@ function createRoomCard(room) {
     details.appendChild(item);
   }
 
+  const roomReviews = getReviewsForRoom(room.id);
+  const reviewSummary = document.createElement("p");
+  reviewSummary.className = "room-review-summary";
+
+  if (!reviewsAvailable) {
+    reviewSummary.textContent = "Reviews are unavailable right now.";
+  } else if (roomReviews.length === 0) {
+    reviewSummary.textContent = "No reviews yet.";
+  } else {
+    let ratingTotal = 0;
+
+    for (let i = 0; i < roomReviews.length; i++) {
+      ratingTotal += roomReviews[i].rating;
+    }
+
+    const averageRating = (ratingTotal / roomReviews.length).toFixed(1);
+    reviewSummary.textContent = averageRating + " ★ (" + roomReviews.length + ")";
+  }
+
+  const reviewToggle = document.createElement("button");
+  reviewToggle.className = "text-button room-reviews-toggle";
+  reviewToggle.type = "button";
+  reviewToggle.dataset.roomId = room.id;
+  reviewToggle.setAttribute("aria-expanded", "false");
+  reviewToggle.setAttribute("aria-controls", "room-reviews-" + room.id);
+  reviewToggle.textContent = "Show reviews";
+  reviewToggle.addEventListener("click", toggleRoomReviews);
+
+  const reviewList = document.createElement("div");
+  reviewList.className = "room-reviews-list";
+  reviewList.id = "room-reviews-" + room.id;
+  reviewList.hidden = true;
+
+  if (!reviewsAvailable) {
+    const unavailableMessage = document.createElement("p");
+    unavailableMessage.className = "room-reviews-empty";
+    unavailableMessage.textContent = "Reviews are unavailable right now.";
+    reviewList.appendChild(unavailableMessage);
+  } else if (roomReviews.length === 0) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "room-reviews-empty";
+    emptyMessage.textContent = "No reviews yet.";
+    reviewList.appendChild(emptyMessage);
+  } else {
+    for (let i = 0; i < roomReviews.length; i++) {
+      const review = roomReviews[i];
+      const reviewEntry = document.createElement("article");
+      reviewEntry.className = "room-review";
+
+      const reviewText = document.createElement("p");
+      reviewText.className = "room-review-text";
+      reviewText.textContent = review.text;
+
+      const reviewAuthor = document.createElement("p");
+      reviewAuthor.className = "room-review-author";
+      reviewAuthor.textContent = review.rating + " ★ · " + review.username;
+
+      reviewEntry.appendChild(reviewText);
+      reviewEntry.appendChild(reviewAuthor);
+      reviewList.appendChild(reviewEntry);
+    }
+  }
+
   const cardFooter = document.createElement("div");
   cardFooter.className = "room-card-footer";
 
@@ -69,6 +175,9 @@ function createRoomCard(room) {
   content.appendChild(venue);
   content.appendChild(description);
   content.appendChild(details);
+  content.appendChild(reviewSummary);
+  content.appendChild(reviewToggle);
+  content.appendChild(reviewList);
   content.appendChild(cardFooter);
 
   card.appendChild(artwork);
@@ -169,6 +278,25 @@ async function loadRooms() {
     }
 
     allRooms = await response.json();
+
+    try {
+      const reviewsResponse = await fetch("/api/reviews");
+
+      if (!reviewsResponse.ok) {
+        throw new Error("The reviews could not be loaded.");
+      }
+
+      allReviews = await reviewsResponse.json();
+
+      if (!Array.isArray(allReviews)) {
+        throw new Error("The review list is not valid.");
+      }
+    } catch (error) {
+      allReviews = [];
+      reviewsAvailable = false;
+      console.error(error);
+    }
+
     renderRooms();
 
     filterForm.addEventListener("submit", stopFilterFormSubmit);

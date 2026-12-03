@@ -531,6 +531,48 @@ textarea:focus-visible {
   font-size: 9px;
 }
 
+.room-review-summary {
+  margin: 14px 0 0;
+  color: #966a32;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.room-reviews-toggle {
+  margin-top: 5px;
+}
+
+.room-reviews-list {
+  padding-top: 10px;
+}
+
+.room-reviews-list[hidden] {
+  display: none;
+}
+
+.room-review {
+  padding-top: 10px;
+  border-top: 1px solid #deddd6;
+}
+
+.room-review-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.room-review-author {
+  margin: 5px 0 0;
+  color: #6e7780;
+  font-size: 10px;
+}
+
+.room-reviews-empty {
+  margin: 0;
+  color: #6e7780;
+  font-size: 11px;
+}
+
 .room-card-footer {
   display: flex;
   align-items: center;
