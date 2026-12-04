@@ -4,5 +4,11 @@
     "usernameKey": "demo",
     "salt": "4f397ec047918d18c0e57c890008c49a",
     "passwordHash": "ce79f38483a64a5545d57e30d129d1d362e302b6c7be0324d3746f504cc68332686342b48b41b95b05424aaa060e1f662965b98b3ebc70dc73e1d024e2942615"
+  },
+  {
+    "username": "allo",
+    "usernameKey": "allo",
+    "salt": "02bd9be3dd4c7a56ec22828d548e2476",
+    "passwordHash": "75ddbe2b240905996966132f7372f304099738a41e4e9de4acba0e69cf0f6ad1a8b3021960f0bb08803d434892fc3ca77a9d1707493591298b50d31ec059c3dd"
   }
 ]
