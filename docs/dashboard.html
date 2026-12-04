@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <!-- Session-protected welcome page and personal review tools. -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your dashboard | Escape Room Finder</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <script src="/js/auth.js" defer></script>
+  </head>
+  <body class="dashboard-page">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">E</span>
+        <span>Escape Room <strong>Finder</strong></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <button class="text-button" id="logout-button" type="button">
+          Log out <span aria-hidden="true">↗</span>
+        </button>
+      </nav>
+    </header>
+    <main class="dashboard-main">
+      <section class="welcome-panel">
+        <p class="eyebrow">Your Dashboard</p>
+        <h1>Welcome, <span id="welcome-username">friend</span>.</h1>
+        <p>It’s good to have you back. Your next great escape is out there.</p>
+      </section>
+      <section
+        class="dashboard-review-section"
+        aria-labelledby="review-form-title"
+      >
+        <p class="eyebrow">Share your experience</p>
+        <h2 id="review-form-title">Write a review</h2>
+        <p
+          class="form-message"
+          id="review-message"
+          role="alert"
+          aria-live="assertive"
+        ></p>
+        <form class="dashboard-review-form" id="review-form">
+          <input id="review-id" type="hidden" />
+          <div class="form-field">
+            <label for="review-room">Escape room</label>
+            <select id="review-room" required>
+              <option value="">Choose a room</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="review-rating">Rating</label>
+            <select id="review-rating" required>
+              <option value="">Choose a rating</option>
+              <option value="1">1 out of 5</option>
+              <option value="2">2 out of 5</option>
+              <option value="3">3 out of 5</option>
+              <option value="4">4 out of 5</option>
+              <option value="5">5 out of 5</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="review-text">Your review</label>
+            <textarea
+              id="review-text"
+              rows="5"
+              maxlength="500"
+              required
+            ></textarea>
+          </div>
+          <button class="button auth-submit" type="submit">Add review</button>
+        </form>
+      </section>
+      <section
+        class="dashboard-review-section"
+        aria-labelledby="my-reviews-title"
+      >
+        <p class="eyebrow">Your experiences</p>
+        <h2 id="my-reviews-title">My reviews</h2>
+        <div
+          class="dashboard-review-list"
+          id="my-reviews-list"
+          aria-live="polite"
+        ></div>
+      </section>
+      <p
+        class="form-message dashboard-message"
+        id="form-message"
+        role="alert"
+        aria-live="assertive"
+      ></p>
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/">
+        <span class="brand-mark" aria-hidden="true">E</span>
+        <span>Escape Room <strong>Finder</strong></span>
+      </a>
+      <p>Made for curious minds and close-knit crews.</p>
+      <span class="footer-year">Montreal · 2026</span>
+    </footer>
+  </body>
+</html>
