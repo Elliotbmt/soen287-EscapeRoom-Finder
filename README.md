@@ -18,9 +18,7 @@ files for storage.
 
    npm install
 
-3. Copy `.env.example` to `.env`. On PowerShell:
-
-   Copy-Item .env.example .env
+3. Copy `.env.example` to `.env`.
 
 4. Open `.env` and change `SESSION_SECRET` to any long random string. Keep this file private. It is already in `.gitignore`.
 
